@@ -3,243 +3,316 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PROVE IT! - Party Game</title>
-    <script src="/socket.io/socket.io.js"></script>
+    <title>PROVE IT! - The Ultimate Party Game</title>
     <style>
         :root {
-            --bg-gradient: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
-            --primary: #d946ef;
-            --secondary: #0ea5e9;
-            --dark: #1e1b4b;
-            --white: #ffffff;
+            --bg-gradient: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
+            --panel-bg: rgba(255, 255, 255, 0.96);
+            --text-dark: #2d3436;
+            --text-muted: #636e72;
+            --accent-pink: #d63031;
+            --primary-purple: #6c5ce7;
+            --success-green: #20bf6b;
+            --border-color: #dfe6e9;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         body {
-            font-family: 'Comic Sans MS', cursive, sans-serif;
             background: var(--bg-gradient);
-            color: var(--dark);
+            color: var(--text-dark);
             min-height: 100vh;
-            margin: 0;
             padding: 20px;
             display: flex;
             justify-content: center;
             align-items: center;
         }
-        .app-container {
-            background: rgba(255, 255, 255, 0.95);
-            padding: 30px;
-            border-radius: 24px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
-            max-width: 700px;
+        .container {
             width: 100%;
+            max-width: 650px;
+            background: var(--panel-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
             position: relative;
         }
-        .votekick-area {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            z-index: 100;
+        h1 {
+            text-align: center;
+            color: var(--accent-pink);
+            font-size: 2.5rem;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
         }
-        h1 { text-align: center; color: var(--primary); font-size: 3rem; margin: 0 0 20px 0; text-shadow: 2px 2px #fbcfe8; }
-        .panel { display: none; }
-        .panel.active { display: block; }
-        .btn {
-            background: var(--primary);
-            color: white;
-            padding: 12px 24px;
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: var(--primary-purple);
+        }
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+        input[type="text"]:focus {
+            border-color: #ff758c;
+        }
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .btn-option {
+            background: #dfe6e9;
             border: none;
-            border-radius: 12px;
+            padding: 12px 5px;
+            border-radius: 8px;
             font-weight: bold;
-            font-size: 16px;
             cursor: pointer;
             transition: all 0.2s;
-            margin: 5px;
+            color: var(--text-dark);
+            text-align: center;
         }
-        .btn:hover { transform: scale(1.05); filter: brightness(1.1); }
-        .btn-blue { background: var(--secondary); }
-        .btn-kick { background: #ef4444; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
-        .flex-box { display: flex; gap: 10px; margin: 15px 0; }
-        input[type="text"], input[type="number"] {
-            flex: 1; padding: 12px; border-radius: 12px; border: 2px solid #e2e8f0; font-size: 16px;
+        .btn-option.selected {
+            background: var(--primary-purple);
+            color: white;
+            box-shadow: 0 4px 10px rgba(108, 92, 231, 0.3);
         }
-        .wheel-container {
-            text-align: center; margin: 20px 0; font-size: 24px; font-weight: bold; color: var(--secondary);
-            animation: bounce 1s infinite alternate;
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+            margin-bottom: 12px;
+            text-align: center;
+            color: white;
         }
-        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }
-        .topic-display {
-            background: var(--dark); color: white; padding: 20px; border-radius: 16px; text-align: center;
-            font-size: 26px; margin: 20px 0; box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        .btn:active {
+            transform: scale(0.98);
         }
-        .timer { font-size: 80px; text-align: center; font-weight: bold; color: #ef4444; margin: 15px 0; }
-        .player-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8fafc; margin: 5px 0; border-radius: 8px; }
-        .active-turn { border: 3px solid var(--primary); background: #fdf2ff; }
+        .btn-primary {
+            background: var(--accent-pink);
+        }
+        .btn-primary:hover {
+            background: #b71c1c;
+        }
+        .btn-secondary {
+            background: var(--primary-purple);
+        }
+        .btn-secondary:hover {
+            background: #5b4cc4;
+        }
+        .btn-success {
+            background: var(--success-green);
+        }
+        .btn-success:hover {
+            background: #199453;
+        }
+        .btn:disabled {
+            background: #b2bec3 !important;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        .lobby-browser {
+            background: #f8f9fa;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            max-height: 180px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding: 10px;
+        }
+        .lobby-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .lobby-item:last-child {
+            margin-bottom: 0;
+        }
+        .lobby-item span {
+            font-weight: bold;
+            color: var(--primary-purple);
+        }
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 0.9rem;
+            width: auto;
+            margin-bottom: 0;
+        }
+        #votekick-anchor {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+        .kick-select {
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            border: 2px solid #ff7675;
+            background: #ffeaa7;
+            color: var(--accent-pink);
+            cursor: pointer;
+            outline: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .genre-wheel-container {
+            text-align: center;
+            margin: 20px 0;
+            background: #f8f9fa;
+            border: 3px dashed var(--primary-purple);
+            border-radius: 15px;
+            padding: 18px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .genre-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .genre-active {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary-purple);
+            margin-top: 6px;
+            letter-spacing: 1px;
+        }
+        .player-list {
+            list-style: none;
+            margin: 20px 0;
+        }
+        .player-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: #f1f2f6;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            font-weight: 600;
+            border-left: 4px solid var(--primary-purple);
+        }
+        .player-item:last-child {
+            margin-bottom: 0;
+        }
+        .bid-action-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .timer-box {
+            font-size: 4rem;
+            font-weight: 800;
+            text-align: center;
+            color: var(--accent-pink);
+            margin: 10px 0;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.05);
+        }
+        #live-status-ticker {
+            text-align: center;
+            font-style: italic;
+            color: var(--text-muted);
+            margin-top: 20px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 10px;
+            background: #fcfcfc;
+            border-radius: 8px;
+            border: 1px solid #f1f2f6;
+        }
+        hr {
+            border: 0;
+            border-top: 2px solid var(--border-color);
+            margin: 25px 0;
+        }
     </style>
 </head>
 <body>
 
-<div class="app-container">
-    <!-- Top Left Votekick Monitor -->
-    <div class="votekick-area" id="kickMonitor"></div>
+    <div class="container">
+        <!-- VOTEKICK UI CONTEXT DROPDOWN CONTAINER -->
+        <div id="votekick-anchor"></div>
 
-    <h1>PROVE IT!</h1>
+        <h1>PROVE IT!</h1>
 
-    <!-- PANEL 1: AUTH / LOBBY ENTRY -->
-    <div id="panelAuth" class="panel active">
-        <h3>Choose your Nickname</h3>
-        <input type="text" id="nicknameInput" placeholder="EpicGamer123...">
-        
-        <div style="margin-top: 20px;">
-            <button class="btn" onclick="createLobby(false)">Create Private Match</button>
-            <button class="btn btn-blue" onclick="createLobby(true)">Create Public Match</button>
-        </div>
-        <hr>
-        <h3>Join Match via Code</h3>
-        <div class="flex-box">
-            <input type="text" id="joinCodeInput" placeholder="ENTER 4-LETTER CODE">
-            <button class="btn" onclick="joinLobby()">Join Game</button>
-        </div>
-        <h3>Or Browse Public Lobbies</h3>
-        <div id="publicRoomsContainer">No public rooms active.</div>
-    </div>
+        <!-- SCREEN 1: LOBBY & MATCHMAKING SCREEN -->
+        <div id="lobby-screen" class="screen active">
+            <div class="form-group">
+                <label for="username">Player Display Name</label>
+                <input type="text" id="username" placeholder="Enter your player name...">
+            </div>
+            
+            <div class="form-group">
+                <label>Total Game Rounds</label>
+                <div class="btn-grid" id="round-selector">
+                    <button class="btn-option selected" data-rounds="3">3</button>
+                    <button class="btn-option" data-rounds="5">5</button>
+                    <button class="btn-option" data-rounds="7">7</button>
+                    <button class="btn-option" data-rounds="10">10</button>
+                    <button class="btn-option" data-rounds="15">15</button>
+                </div>
+            </div>
 
-    <!-- PANEL 2: GAME LOBBY -->
-    <div id="panelLobby" class="panel">
-        <h2 style="color:var(--secondary)">Room Code: <span id="displayRoomCode">----</span></h2>
-        <div id="roundSelectionArea">
-            <p>Select Total Rounds:</p>
-            <button class="btn btn-blue" onclick="setRounds(3)">3</button>
-            <button class="btn btn-blue" onclick="setRounds(5)">5</button>
-            <button class="btn btn-blue" onclick="setRounds(7)">7</button>
-            <button class="btn btn-blue" onclick="setRounds(10)">10</button>
-            <button class="btn btn-blue" onclick="setRounds(15)">15</button>
-        </div>
-        <h3>Players Connected:</h3>
-        <div id="lobbyPlayerList"></div>
-        <button id="startMatchBtn" class="btn" style="width:100%; display:none; margin-top:20px;" onclick="startMatch()">Launch Match 🚀</button>
-    </div>
-
-    <!-- PANEL 3: BIDDING WAR -->
-    <div id="panelBidding" class="panel">
-        <div class="wheel-container" id="genreWheel">Selecting Category...</div>
-        <div class="topic-display" id="topicDisplay">Topic</div>
-
-        <div id="initialEstimateArea">
-            <h3>Give your initial estimation:</h3>
-            <div class="flex-box">
-                <input type="number" id="initEstimateInput" value="3" min="1" max="40">
-                <button class="btn" onclick="submitInitialEstimate()">Submit Bid</button>
+            <button id="btn-create" class="btn btn-primary">Generate Room & Host</button>
+            
+            <hr>
+            
+            <h2>Public Lobby Browser</h2>
+            <div class="lobby-browser" id="lobby-list">
+                <p style="text-align: center; color: var(--text-muted); margin-top: 30px; font-weight: 500;">Scanning for live public game rooms...</p>
             </div>
         </div>
 
-        <div id="activeBiddingControls" style="display:none; text-align:center;">
-            <h3 id="currentHighestBidTxt">Highest Bid: 0</h3>
-            <h2 id="turnIndicator" style="color:var(--primary)">Your Turn!</h2>
-            <button class="btn" id="raiseBidBtn" onclick="raiseBid()">Raise +1</button>
-            <button class="btn btn-blue" id="passBidBtn" onclick="passBid()">Pass/Back Out</button>
+        <!-- SCREEN 2: WAITING ROOM LOBBY -->
+        <div id="waiting-screen" class="screen">
+            <h2>Room Code: <span id="display-room-id" style="color: var(--accent-pink);">----</span></h2>
+            <p style="color: var(--text-muted); font-weight: 500;">Target Match Length: <span id="display-rounds" style="font-weight: 700; color: var(--text-dark);">3</span> Rounds</p>
+            
+            <ul id="player-list" class="player-list"></ul>
+            <button id="btn-start" class="btn btn-success">Start Game Loop</button>
         </div>
 
-        <h3>Active Standings:</h3>
-        <div id="biddingPlayerList"></div>
-    </div>
-
-    <!-- PANEL 4: SHOWDOWN TIMER CHALLENGE -->
-    <div id="panelShowdown" class="panel">
-        <h2 style="text-align:center;">🔴 SHOWDOWN PHASE 🔴</h2>
-        <div class="topic-display" id="showdownTopic">Topic</div>
-        <h3 style="text-align:center;" id="proverTargetTxt">Player needs to name 0 items!</h3>
-        
-        <div class="timer" id="countdownTimer">30</div>
-
-        <div style="text-align:center; margin-top:20px;">
-            <button class="btn" style="background:#22c55e;" onclick="endShowdown(true)">They Proved It! (Pass)</button>
-            <button class="btn" style="background:#ef4444;" onclick="endShowdown(false)">Failed / Fake Answers (Fail)</button>
-        </div>
-    </div>
-
-    <!-- PANEL 5: END GAME WINNER SCREEN -->
-    <div id="panelEnd" class="panel" style="text-align:center;">
-        <h2 style="color:var(--primary)">🏆 GAME OVER 🏆</h2>
-        <h1 id="winnerTitle">Winner!</h1>
-        <button class="btn" onclick="location.reload()">Back to Main Menu</button>
-    </div>
-</div>
-
-<script>
-    const socket = io();
-    let myId = "";
-    let roomGlobal = null;
-    let timerInterval = null;
-
-    socket.on('connect', () => { myId = socket.id; });
-
-    // NAVIGATION BOILERPLATE
-    function showPanel(id) {
-        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
-    }
-
-    // ACTIONS
-    function createLobby(isPublic) {
-        const nick = document.getElementById('nicknameInput').value.trim();
-        if(!nick) return alert("Enter nickname!");
-        socket.emit('createRoom', { nickname: nick, isPublic });
-    }
-
-    function joinLobby() {
-        const nick = document.getElementById('nicknameInput').value.trim();
-        const code = document.getElementById('joinCodeInput').value.trim();
-        if(!nick || !code) return alert("Fill in nickname and entry code!");
-        socket.emit('joinRoom', { nickname: nick, code });
-    }
-
-    function setRounds(num) { socket.emit('setRounds', num); }
-    function startMatch() { socket.emit('startGame'); }
-
-    // ROOM SOCKET UPDATES
-    socket.on('roomCreated', (room) => {
-        roomGlobal = room;
-        document.getElementById('displayRoomCode').innerText = room.code;
-        showPanel('panelLobby');
-        renderLobbyPlayers(room);
-    });
-
-    socket.on('roomUpdated', (room) => {
-        roomGlobal = room;
-        renderLobbyPlayers(room);
-        renderBiddingPlayers(room);
-    });
-
-    socket.on('errorMsg', (msg) => alert(msg));
-
-    function renderLobbyPlayers(room) {
-        const list = document.getElementById('lobbyPlayerList');
-        list.innerHTML = "";
-        room.players.forEach(p => {
-            list.innerHTML += `<div class="player-row"><span>${p.name} ${p.host ? '👑' : ''}</span></div>`;
-        });
-        if(room.players[0].id === myId) {
-            document.getElementById('startMatchBtn').style.display = "block";
-            document.getElementById('roundSelectionArea').style.display = "block";
-        } else {
-            document.getElementById('startMatchBtn').style.display = "none";
-            document.getElementById('roundSelectionArea').style.display = "none";
-        }
-    }
-
-    // GAME PHASES
-    socket.on('roundStarted', (room) => {
-        roomGlobal = room;
-        showPanel('panelBidding');
-        document.getElementById('genreWheel').innerText = `🎰 GENRE: ${room.currentGenre}`;
-        document.getElementById('topicDisplay').innerText = room.currentTopic;
-        
-        document.getElementById('initialEstimateArea').style.display = "block";
-        document.getElementById('activeBiddingControls').style.display = "none";
-        renderBiddingPlayers(room);
-    });
-
-    function submitInitialEstimate() {
-        const val = document.getElementById('initEstimateInput').value;
-        socket.emit('submitInitialEstimate', val);
-    }
-
+        <!-- SCREEN 3: GAMEPLAY HUB -->
