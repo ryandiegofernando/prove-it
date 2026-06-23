@@ -1,261 +1,245 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2685.6">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROVE IT! - Party Game</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            --primary: #d946ef;
+            --secondary: #0ea5e9;
+            --dark: #1e1b4b;
+            --white: #ffffff;
+        }
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--dark);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .app-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            max-width: 700px;
+            width: 100%;
+            position: relative;
+        }
+        .votekick-area {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            z-index: 100;
+        }
+        h1 { text-align: center; color: var(--primary); font-size: 3rem; margin: 0 0 20px 0; text-shadow: 2px 2px #fbcfe8; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .btn {
+            background: var(--primary);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 5px;
+        }
+        .btn:hover { transform: scale(1.05); filter: brightness(1.1); }
+        .btn-blue { background: var(--secondary); }
+        .btn-kick { background: #ef4444; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+        .flex-box { display: flex; gap: 10px; margin: 15px 0; }
+        input[type="text"], input[type="number"] {
+            flex: 1; padding: 12px; border-radius: 12px; border: 2px solid #e2e8f0; font-size: 16px;
+        }
+        .wheel-container {
+            text-align: center; margin: 20px 0; font-size: 24px; font-weight: bold; color: var(--secondary);
+            animation: bounce 1s infinite alternate;
+        }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+        .topic-display {
+            background: var(--dark); color: white; padding: 20px; border-radius: 16px; text-align: center;
+            font-size: 26px; margin: 20px 0; box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        .timer { font-size: 80px; text-align: center; font-weight: bold; color: #ef4444; margin: 15px 0; }
+        .player-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8fafc; margin: 5px 0; border-radius: 8px; }
+        .active-turn { border: 3px solid var(--primary); background: #fdf2ff; }
+    </style>
 </head>
 <body>
-<p class="p1">&lt;!DOCTYPE html&gt;</p>
-<p class="p1">&lt;html lang="en"&gt;</p>
-<p class="p1">&lt;head&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;PROVE IT! - Party Game&lt;/title&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="/socket.io/socket.io.js"&gt;&lt;/script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>:root {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>--bg-gradient: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>--primary: #d946ef;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>--secondary: #0ea5e9;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>--dark: #1e1b4b;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>--white: #ffffff;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>body {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-family: 'Comic Sans MS', cursive, sans-serif;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: var(--bg-gradient);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>color: var(--dark);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>min-height: 100vh;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin: 0;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 20px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>justify-content: center;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>align-items: center;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.app-container {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: rgba(255, 255, 255, 0.95);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 30px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 24px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 15px 35px rgba(0,0,0,0.15);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>max-width: 700px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>width: 100%;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>position: relative;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.votekick-area {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>position: absolute;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>top: 15px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>left: 15px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>z-index: 100;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>h1 { text-align: center; color: var(--primary); font-size: 3rem; margin: 0 0 20px 0; text-shadow: 2px 2px #fbcfe8; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.panel { display: none; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.panel.active { display: block; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.btn {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: var(--primary);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>color: white;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 12px 24px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>border: none;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 12px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-size: 16px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>cursor: pointer;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>transition: all 0.2s;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin: 5px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.btn:hover { transform: scale(1.05); filter: brightness(1.1); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.btn-blue { background: var(--secondary); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.btn-kick { background: #ef4444; font-size: 11px; padding: 4px 8px; border-radius: 6px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.flex-box { display: flex; gap: 10px; margin: 15px 0; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>input[type="text"], input[type="number"] {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>flex: 1; padding: 12px; border-radius: 12px; border: 2px solid #e2e8f0; font-size: 16px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.wheel-container {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>text-align: center; margin: 20px 0; font-size: 24px; font-weight: bold; color: var(--secondary);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>animation: bounce 1s infinite alternate;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-5px); } }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.topic-display {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: var(--dark); color: white; padding: 20px; border-radius: 16px; text-align: center;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-size: 26px; margin: 20px 0; box-shadow: 0 8px 16px rgba(0,0,0,0.2);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.timer { font-size: 80px; text-align: center; font-weight: bold; color: #ef4444; margin: 15px 0; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.player-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8fafc; margin: 5px 0; border-radius: 8px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.active-turn { border: 3px solid var(--primary); background: #fdf2ff; }</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
-<p class="p1">&lt;/head&gt;</p>
-<p class="p1">&lt;body&gt;</p>
-<p class="p2"><br></p>
-<p class="p1">&lt;div class="app-container"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- Top Left Votekick Monitor --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="votekick-area" id="kickMonitor"&gt;&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;h1&gt;PROVE IT!&lt;/h1&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- PANEL 1: AUTH / LOBBY ENTRY --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="panelAuth" class="panel active"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h3&gt;Choose your Nickname&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;input type="text" id="nicknameInput" placeholder="EpicGamer123..."&gt;</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style="margin-top: 20px;"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn" onclick="createLobby(false)"&gt;Create Private Match&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn btn-blue" onclick="createLobby(true)"&gt;Create Public Match&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;hr&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h3&gt;Join Match via Code&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="flex-box"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;input type="text" id="joinCodeInput" placeholder="ENTER 4-LETTER CODE"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn" onclick="joinLobby()"&gt;Join Game&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h3&gt;Or Browse Public Lobbies&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="publicRoomsContainer"&gt;No public rooms active.&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- PANEL 2: GAME LOBBY --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="panelLobby" class="panel"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h2 style="color:var(--secondary)"&gt;Room Code: &lt;span id="displayRoomCode"&gt;----&lt;/span&gt;&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="roundSelectionArea"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;p&gt;Select Total Rounds:&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn btn-blue" onclick="setRounds(3)"&gt;3&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn btn-blue" onclick="setRounds(5)"&gt;5&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn btn-blue" onclick="setRounds(7)"&gt;7&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn btn-blue" onclick="setRounds(10)"&gt;10&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn btn-blue" onclick="setRounds(15)"&gt;15&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h3&gt;Players Connected:&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="lobbyPlayerList"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;button id="startMatchBtn" class="btn" style="width:100%; display:none; margin-top:20px;" onclick="startMatch()"&gt;Launch Match 🚀&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- PANEL 3: BIDDING WAR --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="panelBidding" class="panel"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="wheel-container" id="genreWheel"&gt;Selecting Category...&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="topic-display" id="topicDisplay"&gt;Topic&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="initialEstimateArea"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;h3&gt;Give your initial estimation:&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="flex-box"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;input type="number" id="initEstimateInput" value="3" min="1" max="40"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button class="btn" onclick="submitInitialEstimate()"&gt;Submit Bid&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="activeBiddingControls" style="display:none; text-align:center;"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;h3 id="currentHighestBidTxt"&gt;Highest Bid: 0&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;h2 id="turnIndicator" style="color:var(--primary)"&gt;Your Turn!&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn" id="raiseBidBtn" onclick="raiseBid()"&gt;Raise +1&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn btn-blue" id="passBidBtn" onclick="passBid()"&gt;Pass/Back Out&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h3&gt;Active Standings:&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="biddingPlayerList"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- PANEL 4: SHOWDOWN TIMER CHALLENGE --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="panelShowdown" class="panel"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h2 style="text-align:center;"&gt;🔴 SHOWDOWN PHASE 🔴&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="topic-display" id="showdownTopic"&gt;Topic&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h3 style="text-align:center;" id="proverTargetTxt"&gt;Player needs to name 0 items!&lt;/h3&gt;</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="timer" id="countdownTimer"&gt;30&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style="text-align:center; margin-top:20px;"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn" style="background:#22c55e;" onclick="endShowdown(true)"&gt;They Proved It! (Pass)&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="btn" style="background:#ef4444;" onclick="endShowdown(false)"&gt;Failed / Fake Answers (Fail)&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- PANEL 5: END GAME WINNER SCREEN --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="panelEnd" class="panel" style="text-align:center;"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h2 style="color:var(--primary)"&gt;🏆 GAME OVER 🏆&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h1 id="winnerTitle"&gt;Winner!&lt;/h1&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;button class="btn" onclick="location.reload()"&gt;Back to Main Menu&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p1">&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1">&lt;script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>const socket = io();</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let myId = "";</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let roomGlobal = null;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>let timerInterval = null;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>socket.on('connect', () =&gt; { myId = socket.id; });</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// NAVIGATION BOILERPLATE</p>
-<p class="p1"><span class="Apple-converted-space">    </span>function showPanel(id) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>document.querySelectorAll('.panel').forEach(p =&gt; p.classList.remove('active'));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>document.getElementById(id).classList.add('active');</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// ACTIONS</p>
-<p class="p1"><span class="Apple-converted-space">    </span>function createLobby(isPublic) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const nick = document.getElementById('nicknameInput').value.trim();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>if(!nick) return alert("Enter nickname!");</p>
-<p class="p1"><span class="Apple-converted-space">        </span>socket.emit('createRoom', { nickname: nick, isPublic });</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>function joinLobby() {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const nick = document.getElementById('nicknameInput').value.trim();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const code = document.getElementById('joinCodeInput').value.trim();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>if(!nick || !code) return alert("Fill in nickname and entry code!");</p>
-<p class="p1"><span class="Apple-converted-space">        </span>socket.emit('joinRoom', { nickname: nick, code });</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>function setRounds(num) { socket.emit('setRounds', num); }</p>
-<p class="p1"><span class="Apple-converted-space">    </span>function startMatch() { socket.emit('startGame'); }</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// ROOM SOCKET UPDATES</p>
-<p class="p1"><span class="Apple-converted-space">    </span>socket.on('roomCreated', (room) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>roomGlobal = room;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>document.getElementById('displayRoomCode').innerText = room.code;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>showPanel('panelLobby');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>renderLobbyPlayers(room);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>socket.on('roomUpdated', (room) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>roomGlobal = room;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>renderLobbyPlayers(room);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>renderBiddingPlayers(room);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>socket.on('errorMsg', (msg) =&gt; alert(msg));</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>function renderLobbyPlayers(room) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const list = document.getElementById('lobbyPlayerList');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>list.innerHTML = "";</p>
-<p class="p1"><span class="Apple-converted-space">        </span>room.players.forEach(p =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>list.innerHTML += `&lt;div class="player-row"&gt;&lt;span&gt;${p.name} ${p.host ? '👑' : ''}&lt;/span&gt;&lt;/div&gt;`;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>});</p>
-<p class="p1"><span class="Apple-converted-space">        </span>if(room.players[0].id === myId) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('startMatchBtn').style.display = "block";</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('roundSelectionArea').style.display = "block";</p>
-<p class="p1"><span class="Apple-converted-space">        </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('startMatchBtn').style.display = "none";</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('roundSelectionArea').style.display = "none";</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>// GAME PHASES</p>
-<p class="p1"><span class="Apple-converted-space">    </span>socket.on('roundStarted', (room) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>roomGlobal = room;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>showPanel('panelBidding');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>document.getElementById('genreWheel').innerText = `🎰 GENRE: ${room.currentGenre}`;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>document.getElementById('topicDisplay').innerText = room.currentTopic;</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>document.getElementById('initialEstimateArea').style.display = "block";</p>
-<p class="p1"><span class="Apple-converted-space">        </span>document.getElementById('activeBiddingControls').style.display = "none";</p>
-<p class="p1"><span class="Apple-converted-space">        </span>renderBiddingPlayers(room);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>function submitInitialEstimate() {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const val = document.getElementById('initEstimateInput').value;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>socket.emit('submitInitialEstimate', val);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>}</p>
-<p class="p2"><br></p>
-</body>
-</html>
+
+<div class="app-container">
+    <!-- Top Left Votekick Monitor -->
+    <div class="votekick-area" id="kickMonitor"></div>
+
+    <h1>PROVE IT!</h1>
+
+    <!-- PANEL 1: AUTH / LOBBY ENTRY -->
+    <div id="panelAuth" class="panel active">
+        <h3>Choose your Nickname</h3>
+        <input type="text" id="nicknameInput" placeholder="EpicGamer123...">
+        
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="createLobby(false)">Create Private Match</button>
+            <button class="btn btn-blue" onclick="createLobby(true)">Create Public Match</button>
+        </div>
+        <hr>
+        <h3>Join Match via Code</h3>
+        <div class="flex-box">
+            <input type="text" id="joinCodeInput" placeholder="ENTER 4-LETTER CODE">
+            <button class="btn" onclick="joinLobby()">Join Game</button>
+        </div>
+        <h3>Or Browse Public Lobbies</h3>
+        <div id="publicRoomsContainer">No public rooms active.</div>
+    </div>
+
+    <!-- PANEL 2: GAME LOBBY -->
+    <div id="panelLobby" class="panel">
+        <h2 style="color:var(--secondary)">Room Code: <span id="displayRoomCode">----</span></h2>
+        <div id="roundSelectionArea">
+            <p>Select Total Rounds:</p>
+            <button class="btn btn-blue" onclick="setRounds(3)">3</button>
+            <button class="btn btn-blue" onclick="setRounds(5)">5</button>
+            <button class="btn btn-blue" onclick="setRounds(7)">7</button>
+            <button class="btn btn-blue" onclick="setRounds(10)">10</button>
+            <button class="btn btn-blue" onclick="setRounds(15)">15</button>
+        </div>
+        <h3>Players Connected:</h3>
+        <div id="lobbyPlayerList"></div>
+        <button id="startMatchBtn" class="btn" style="width:100%; display:none; margin-top:20px;" onclick="startMatch()">Launch Match 🚀</button>
+    </div>
+
+    <!-- PANEL 3: BIDDING WAR -->
+    <div id="panelBidding" class="panel">
+        <div class="wheel-container" id="genreWheel">Selecting Category...</div>
+        <div class="topic-display" id="topicDisplay">Topic</div>
+
+        <div id="initialEstimateArea">
+            <h3>Give your initial estimation:</h3>
+            <div class="flex-box">
+                <input type="number" id="initEstimateInput" value="3" min="1" max="40">
+                <button class="btn" onclick="submitInitialEstimate()">Submit Bid</button>
+            </div>
+        </div>
+
+        <div id="activeBiddingControls" style="display:none; text-align:center;">
+            <h3 id="currentHighestBidTxt">Highest Bid: 0</h3>
+            <h2 id="turnIndicator" style="color:var(--primary)">Your Turn!</h2>
+            <button class="btn" id="raiseBidBtn" onclick="raiseBid()">Raise +1</button>
+            <button class="btn btn-blue" id="passBidBtn" onclick="passBid()">Pass/Back Out</button>
+        </div>
+
+        <h3>Active Standings:</h3>
+        <div id="biddingPlayerList"></div>
+    </div>
+
+    <!-- PANEL 4: SHOWDOWN TIMER CHALLENGE -->
+    <div id="panelShowdown" class="panel">
+        <h2 style="text-align:center;">🔴 SHOWDOWN PHASE 🔴</h2>
+        <div class="topic-display" id="showdownTopic">Topic</div>
+        <h3 style="text-align:center;" id="proverTargetTxt">Player needs to name 0 items!</h3>
+        
+        <div class="timer" id="countdownTimer">30</div>
+
+        <div style="text-align:center; margin-top:20px;">
+            <button class="btn" style="background:#22c55e;" onclick="endShowdown(true)">They Proved It! (Pass)</button>
+            <button class="btn" style="background:#ef4444;" onclick="endShowdown(false)">Failed / Fake Answers (Fail)</button>
+        </div>
+    </div>
+
+    <!-- PANEL 5: END GAME WINNER SCREEN -->
+    <div id="panelEnd" class="panel" style="text-align:center;">
+        <h2 style="color:var(--primary)">🏆 GAME OVER 🏆</h2>
+        <h1 id="winnerTitle">Winner!</h1>
+        <button class="btn" onclick="location.reload()">Back to Main Menu</button>
+    </div>
+</div>
+
+<script>
+    const socket = io();
+    let myId = "";
+    let roomGlobal = null;
+    let timerInterval = null;
+
+    socket.on('connect', () => { myId = socket.id; });
+
+    // NAVIGATION BOILERPLATE
+    function showPanel(id) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    // ACTIONS
+    function createLobby(isPublic) {
+        const nick = document.getElementById('nicknameInput').value.trim();
+        if(!nick) return alert("Enter nickname!");
+        socket.emit('createRoom', { nickname: nick, isPublic });
+    }
+
+    function joinLobby() {
+        const nick = document.getElementById('nicknameInput').value.trim();
+        const code = document.getElementById('joinCodeInput').value.trim();
+        if(!nick || !code) return alert("Fill in nickname and entry code!");
+        socket.emit('joinRoom', { nickname: nick, code });
+    }
+
+    function setRounds(num) { socket.emit('setRounds', num); }
+    function startMatch() { socket.emit('startGame'); }
+
+    // ROOM SOCKET UPDATES
+    socket.on('roomCreated', (room) => {
+        roomGlobal = room;
+        document.getElementById('displayRoomCode').innerText = room.code;
+        showPanel('panelLobby');
+        renderLobbyPlayers(room);
+    });
+
+    socket.on('roomUpdated', (room) => {
+        roomGlobal = room;
+        renderLobbyPlayers(room);
+        renderBiddingPlayers(room);
+    });
+
+    socket.on('errorMsg', (msg) => alert(msg));
+
+    function renderLobbyPlayers(room) {
+        const list = document.getElementById('lobbyPlayerList');
+        list.innerHTML = "";
+        room.players.forEach(p => {
+            list.innerHTML += `<div class="player-row"><span>${p.name} ${p.host ? '👑' : ''}</span></div>`;
+        });
+        if(room.players[0].id === myId) {
+            document.getElementById('startMatchBtn').style.display = "block";
+            document.getElementById('roundSelectionArea').style.display = "block";
+        } else {
+            document.getElementById('startMatchBtn').style.display = "none";
+            document.getElementById('roundSelectionArea').style.display = "none";
+        }
+    }
+
+    // GAME PHASES
+    socket.on('roundStarted', (room) => {
+        roomGlobal = room;
+        showPanel('panelBidding');
+        document.getElementById('genreWheel').innerText = `🎰 GENRE: ${room.currentGenre}`;
+        document.getElementById('topicDisplay').innerText = room.currentTopic;
+        
+        document.getElementById('initialEstimateArea').style.display = "block";
+        document.getElementById('activeBiddingControls').style.display = "none";
+        renderBiddingPlayers(room);
+    });
+
+    function submitInitialEstimate() {
+        const val = document.getElementById('initEstimateInput').value;
+        socket.emit('submitInitialEstimate', val);
+    }
+
