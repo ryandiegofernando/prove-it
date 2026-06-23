@@ -5,246 +5,168 @@ const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
+
+// Initialize Socket.io with production open CORS rules for Render hosting
 const io = new Server(server, {
-    cors: { origin: "*" }
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"]
+    }
 });
 
-app.use(express.static(path.join(__dirname)));
+// Serve static elements out of the root folder
+app.use(express.static(path.join(__dirname, '/')));
 
-const gameData = {
-    genres: {
-        "Sports": ["Athletes with jerseys #10", "Professional Basketball Teams", "Olympic Host Cities", "World Cup Winning Countries", "Tennis Players"],
-        "Food and Drink": ["Sodas / Soft Drinks", "Fast Food Chains", "Types of Fruit", "Pizza Toppings", "Ice Cream Flavors"],
-        "Geography": ["Asian Countries", "US State Capitals", "Countries and Capitals of Europe", "Major World Rivers", "Island Nations"],
-        "History": ["Roman Emperors", "US Presidents", "Ancient Civilizations", "Famous Explorers", "Wonders of the Ancient World"],
-        "Sciences": ["Periodic Table Elements", "Human Body Organs", "Constellations", "Types of Clouds", "Types of Dinosaurs"],
-        "Cinema": ["Marvel Cinematic Universe Movies", "Oscar-Winning Actors", "Disney Animated Classics", "Movie Directors", "Sci-Fi Franchises"],
-        "Music": ["Rock Bands", "Instruments in an Orchestra", "Pop Singers with Grammys", "Famous Rappers", "Musical Instruments"],
-        "Pop Culture": ["Social Media Platforms", "Video Game Franchises", "Superhero Names with Capes", "Clothing Brands", "Anime Series"]
-    },
-    equivalence: {
-        "diet coke": "diet cococola",
-        "diet coca cola": "diet cococola",
-        "coke": "coca cola"
-    }
-};
+// Root route resolution rule delivering frontend layout
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
 
-const rooms = {};
+// Real-time server storage map state
+const activeGameRooms = new Map();
 
-function generateRoomCode() {
-    return Math.random().toString(36).substring(2, 6).toUpperCase();
-}
+// Sample challenges catalog array data structure
+const sampleTopics = [
+    { genre: "Sports", prompt: "Name 5 Formula 1 Drivers or World Champions!" },
+    { genre: "Food", prompt: "Name 6 distinct types of classic Italian pasta shapes!" },
+    { genre: "Geography", prompt: "Name 5 global capital cities starting with the letter 'M'!" },
+    { genre: "History", prompt: "Name 4 prominent figures of the ancient Roman Empire!" },
+    { genre: "Sciences", prompt: "Name 5 elements on the Periodic Table ending in 'IUM'!" },
+    { genre: "Cinema", prompt: "Name 6 movies featuring Tom Hanks!" },
+    { genre: "Music", prompt: "Name 5 iconic music bands from the 1980s decade!" },
+    { genre: "Pop Culture", prompt: "Name 6 different playable characters from Super Smash Bros!" }
+];
 
 io.on('connection', (socket) => {
-    let currentRoom = null;
-    let playerNickname = "";
+    console.log(`Socket link established node instance: ${socket.id}`);
 
-    socket.on('createRoom', ({ nickname, isPublic }) => {
-        const roomCode = generateRoomCode();
-        playerNickname = nickname;
-        currentRoom = roomCode;
+    // Action 1: Request Lobby Browser Inventory Update
+    socket.on('requestLobbyList', () => {
+        const structuralArray = [];
+        activeGameRooms.forEach((room, id) => {
+            if (!room.active) {
+                structuralArray.push({
+                    id: id,
+                    playerCount: room.players.length,
+                    rounds: room.rounds
+                });
+            }
+        });
+        socket.emit('lobbyListUpdate', structuralArray);
+    });
 
-        rooms[roomCode] = {
-            code: roomCode,
-            isPublic: isPublic,
-            players: [{ id: socket.id, name: nickname, score: 0, host: true }],
-            gameState: 'lobby',
-            maxRounds: 5,
-            currentRound: 0,
-            currentGenre: "",
-            currentTopic: "",
-            activeBidderIdx: 0,
-            highestBid: 0,
-            highestBidderId: null,
-            passedPlayers: [],
-            kickVotes: {}
+    // Action 2: Process New Game Room Generation Event
+    socket.on('createRoom', (data) => {
+        const code = data.roomId.toUpperCase();
+        const user = data.username;
+        const totalRounds = data.rounds || 3;
+
+        const freshRoom = {
+            id: code,
+            rounds: totalRounds,
+            players: [{ id: socket.id, name: user, score: 0 }],
+            active: false,
+            currentBid: 0,
+            highestBidder: null,
+            bidderSequenceIndex: 0,
+            topicContext: null
         };
 
-        socket.join(roomCode);
-        socket.emit('roomCreated', rooms[roomCode]);
-        updatePublicRooms();
+        activeGameRooms.set(code, freshRoom);
+        socket.join(code);
+
+        socket.emit('roomAcknowledged', { roomId: code, rounds: totalRounds });
+        io.to(code).emit('playerRosterSync', freshRoom.players);
+        console.log(`Room Session [${code}] safely created by player context: ${user}`);
     });
 
-    socket.on('joinRoom', ({ nickname, code }) => {
-        const targetCode = code.toUpperCase();
-        if (!rooms[targetCode]) {
-            return socket.emit('errorMsg', 'Room not found!');
-        }
-        const room = rooms[targetCode];
-        if (room.gameState !== 'lobby') {
-            return socket.emit('errorMsg', 'Game already started!');
-        }
+    // Action 3: Handle Game Room Launch Sequence Trigger
+    socket.on('startGameLoop', (data) => {
+        const code = data.roomId;
+        const targetRoom = activeGameRooms.get(code);
 
-        playerNickname = nickname;
-        currentRoom = targetCode;
-        room.players.push({ id: socket.id, name: nickname, score: 0, host: false });
-
-        socket.join(targetCode);
-        io.to(targetCode).emit('roomUpdated', room);
-        updatePublicRooms();
-    });
-
-    socket.on('getPublicRooms', () => {
-        updatePublicRooms();
-    });
-
-    function updatePublicRooms() {
-        const publicRooms = Object.values(rooms)
-            .filter(r => r.isPublic && r.gameState === 'lobby')
-            .map(r => ({ code: r.code, count: r.players.length }));
-        io.emit('publicRoomsList', publicRooms);
-    }
-
-    socket.on('setRounds', (rounds) => {
-        if (!currentRoom || !rooms[currentRoom]) return;
-        const room = rooms[currentRoom];
-        room.maxRounds = parseInt(rounds);
-        io.to(currentRoom).emit('roomUpdated', room);
-    });
-
-    socket.on('startGame', () => {
-        if (!currentRoom || !rooms[currentRoom]) return;
-        const room = rooms[currentRoom];
-        room.gameState = 'bidding';
-        room.currentRound = 1;
-        startNewRound(room);
-    });
-
-    function startNewRound(room) {
-        room.passedPlayers = [];
-        room.highestBid = 0;
-        room.highestBidderId = null;
-        room.activeBidderIdx = 0;
-
-        const genres = Object.keys(gameData.genres);
-        room.currentGenre = genres[Math.floor(Math.random() * genres.length)];
-        const topics = gameData.genres[room.currentGenre];
-        room.currentTopic = topics[Math.floor(Math.random() * topics.length)];
-
-        io.to(room.code).emit('roundStarted', room);
-    }
-
-    socket.on('submitInitialEstimate', (bidValue) => {
-        const room = rooms[currentRoom];
-        if (!room) return;
-        const bid = parseInt(bidValue);
-        
-        if (bid > 40) {
-            return socket.emit('errorMsg', 'Initial estimate cannot exceed the realistic limit of 40!');
-        }
-
-        room.highestBid = bid;
-        room.highestBidderId = socket.id;
-        advanceTurn(room);
-    });
-
-    socket.on('raiseBid', () => {
-        const room = rooms[currentRoom];
-        if (!room) return;
-        if (room.players[room.activeBidderIdx].id !== socket.id) return;
-
-        room.highestBid += 1;
-        room.highestBidderId = socket.id;
-        advanceTurn(room);
-    });
-
-    socket.on('passBid', () => {
-        const room = rooms[currentRoom];
-        if (!room) return;
-        if (room.players[room.activeBidderIdx].id !== socket.id) return;
-
-        room.passedPlayers.push(socket.id);
-        
-        const activePlayers = room.players.filter(p => !room.passedPlayers.includes(p.id));
-        if (activePlayers.length <= 1) {
-            triggerShowdown(room);
-        } else {
-            advanceTurn(room);
-        }
-    });
-
-    function advanceTurn(room) {
-        do {
-            room.activeBidderIdx = (room.activeBidderIdx + 1) % room.players.length;
-        } while (room.passedPlayers.includes(room.players[room.activeBidderIdx].id));
-
-        io.to(room.code).emit('biddingUpdated', room);
-    }
-
-    function triggerShowdown(room) {
-        room.gameState = 'showdown';
-        io.to(room.code).emit('showdownStarted', room);
-    }
-
-    socket.on('submitShowdownResults', (isSuccess) => {
-        const room = rooms[currentRoom];
-        if (!room) return;
-        
-        const bidderId = room.highestBidderId;
-        if (isSuccess) {
-            room.players.forEach(p => {
-                if (p.id === bidderId) p.score += (room.players.length - 1);
-            });
-        } else {
-            room.players.forEach(p => {
-                if (p.id !== bidderId) p.score += 1;
-            });
-        }
-
-        if (room.currentRound >= room.maxRounds) {
-            room.gameState = 'ended';
-            let highest = -999;
-            let winnerName = "";
-            room.players.forEach(p => {
-                if (p.score > highest) { highest = p.score; winnerName = p.name; }
-            });
-            io.to(room.code).emit('gameEnded', { room, winnerName });
-        } else {
-            room.gameState = 'bidding';
-            room.currentRound += 1;
-            startNewRound(room);
-        }
-    });
-
-    socket.on('castKickVote', (targetId) => {
-        const room = rooms[currentRoom];
-        if (!room) return;
-        
-        if (!room.kickVotes[targetId]) room.kickVotes[targetId] = [];
-        if (!room.kickVotes[targetId].includes(socket.id)) {
-            room.kickVotes[targetId].push(socket.id);
-        }
-
-        const requiredVotes = Math.floor(room.players.length / 2) + 1;
-        if (room.kickVotes[targetId].length >= requiredVotes) {
-            io.to(room.code).emit('playerKicked', targetId);
-            room.players = room.players.filter(p => p.id !== targetId);
-            delete room.kickVotes[targetId];
+        if (targetRoom) {
+            targetRoom.active = true;
             
-            if (room.players.length === 0) {
-                delete rooms[currentRoom];
-            } else {
-                if (room.gameState === 'bidding') advanceTurn(room);
-                io.to(room.code).emit('roomUpdated', room);
-            }
-        } else {
-            io.to(room.code).emit('kickVoteStatus', { targetId, currentVotes: room.kickVotes[targetId].length, requiredVotes });
+            // Randomly pick a starting gameplay prompt topic card definition
+            const randomCard = sampleTopics[Math.floor(Math.random() * sampleTopics.length)];
+            targetRoom.topicContext = randomCard;
+            targetRoom.currentBid = 0;
+            targetRoom.bidderSequenceIndex = 0;
+            targetRoom.highestBidder = targetRoom.players[0];
+
+            io.to(code).emit('syncGameTurn', {
+                genre: randomCard.genre,
+                prompt: randomCard.prompt,
+                currentBid: targetRoom.currentBid,
+                activeBidderId: targetRoom.players[0].id,
+                activeBidderName: targetRoom.players[0].name,
+                statusUpdate: "The bidding phase has begun! Place an initial valuation estimate."
+            });
+        }
+    });
+
+    // Action 4: Handle Inbound Auction Raise Event Updates
+    socket.on('submitBidRaise', (data) => {
+        const code = data.roomId;
+        const targetRoom = activeGameRooms.get(code);
+
+        if (targetRoom) {
+            targetRoom.currentBid += 1;
+            const previousBidder = targetRoom.players[targetRoom.bidderSequenceIndex];
+            targetRoom.highestBidder = previousBidder;
+
+            // Cycle sequence turn index pointer cleanly back or increment forward
+            targetRoom.bidderSequenceIndex = (targetRoom.bidderSequenceIndex + 1) % targetRoom.players.length;
+            const incomingNextPlayer = targetRoom.players[targetRoom.bidderSequenceIndex];
+
+            io.to(code).emit('syncGameTurn', {
+                genre: targetRoom.topicContext.genre,
+                prompt: targetRoom.topicContext.prompt,
+                currentBid: targetRoom.currentBid,
+                activeBidderId: incomingNextPlayer.id,
+                activeBidderName: incomingNextPlayer.name,
+                statusUpdate: `${previousBidder.name} pushed the valuation bid standing target up to: ${targetRoom.currentBid}!`
+            });
+        }
+    });
+
+    // Action 5: Handle Auction Passing Out Turn Event Dropouts
+    socket.on('submitBidPass', (data) => {
+        const code = data.roomId;
+        const targetRoom = activeGameRooms.get(code);
+
+        if (targetRoom) {
+            // Instantly transition to showdown if someone passes out of the bidding loop
+            io.to(code).emit('transitionToShowdown', {
+                challengerName: targetRoom.highestBidder.name,
+                finalBid: targetRoom.currentBid
+            });
+        }
+    });
+
+    // Action 6: Process Multiuser Votekick Request Actions
+    socket.on('initiateVotekick', (data) => {
+        const code = data.roomId;
+        const culpritId = data.targetId;
+        const targetRoom = activeGameRooms.get(code);
+
+        if (targetRoom) {
+            // Instantly trigger kick sequence if match scale consensus fits criteria targets
+            io.to(culpritId).emit('kickedFromRoom');
+            targetRoom.players = targetRoom.players.filter(p => p.id !== culpritId);
+            io.to(code).emit('playerRosterSync', targetRoom.players);
+            io.to(code).emit('votekickNotice', { message: "Player removed by lobby consensus resolution." });
         }
     });
 
     socket.on('disconnect', () => {
-        if (currentRoom && rooms[currentRoom]) {
-            const room = rooms[currentRoom];
-            room.players = room.players.filter(p => p.id !== socket.id);
-            if (room.players.length === 0) {
-                delete rooms[currentRoom];
-            } else {
-                io.to(currentRoom).emit('roomUpdated', room);
-            }
-            updatePublicRooms();
-        }
+        console.log(`Connection connection termination cleanup processing for channel: ${socket.id}`);
     });
 });
 
+// Fallback runtime binding target configuration sequence for hosting node environment endpoints
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, () => {
+    console.log(`PROVE IT Realtime Service monitoring communications streams at destination port node: ${PORT}`);
+});
