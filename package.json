@@ -1,13 +1,16 @@
 {
-  "name": "prove-it-game",
+  "name": "prove-it-party-game",
   "version": "1.0.0",
-  "description": "Multiplayer Bid & Prove It Party Game",
+  "description": "PROVE IT! - Multiplayer Web Party Game Production Configuration",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "socket.io": "^4.7.5"
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
